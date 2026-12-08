@@ -41,6 +41,7 @@ _to_ns(t::Dates.CompoundPeriod) = convert(Nanosecond, t)
 _to_ns(t::Any) = Nanosecond(t)
 
 TimeSpan(start, stop) = TimeSpan(_to_ns(start), _to_ns(stop))
+TimeSpan(str::AbstractString) = parse(TimeSpan, str)
 
 """
     TimeSpan(x)
@@ -48,6 +49,15 @@ TimeSpan(start, stop) = TimeSpan(_to_ns(start), _to_ns(stop))
 Return `TimeSpan(start(x), stop(x))`.
 """
 TimeSpan(x) = TimeSpan(start(x), stop(x))
+
+function Base.parse(::Type{TimeSpan}, str::AbstractString)
+    if first(str) != '[' || last(str) != ')' || count(==(','), str) != 1
+        throw(ArgumentError("failed to parse range string; expected `\"[lo, hi)\"`, got: \"$str\""))
+    end
+    str = str[2:(lastindex(str) - 1)]
+    lo, hi = split(str, ','; limit=2)  # Must be exactly 2 if there is only 1 comma
+    return TimeSpan(parse(Int64, lo), parse(Int64, hi))
+end
 
 Base.in(x::TimePeriod, y::TimeSpan) = start(y) <= x < stop(y)
 
