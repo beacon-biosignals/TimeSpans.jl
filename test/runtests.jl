@@ -28,6 +28,7 @@ end
     @test t == TimeSpan(start(t), stop(t))
     @test t == TimeSpan(start(t), start(t))
     @test t == TimeSpan(start(t), start(t) + Nanosecond(1))
+    @test t == TimeSpan("[$(Dates.value(start(t))),$(Dates.value(stop(t))))")
     @test contains(t, t)
     @test overlaps(t, t)
     @test start(t) ∈ t
@@ -63,6 +64,25 @@ end
         stop_ns = Nanosecond(stop)
         @test TimeSpan(start, stop) == TimeSpan(start_ns, stop_ns) == TimeSpan(Dates.value(start_ns), Dates.value(stop_ns))
     end
+end
+
+@testset "parse" begin
+    @test parse(TimeSpan, "[0,1)") == TimeSpan(Nanosecond(0), Nanosecond(1))
+    @test parse(TimeSpan, "[0, 1)") == TimeSpan(Nanosecond(0), Nanosecond(1))
+    @test parse(TimeSpan, "[ 0, 1 )") == TimeSpan(Nanosecond(0), Nanosecond(1))
+    @test parse(TimeSpan, "[ 0 , 1 )") == TimeSpan(Nanosecond(0), Nanosecond(1))
+
+    # No leading/trailing whitespace
+    @test_throws ArgumentError parse(TimeSpan, " [0,1)")
+    @test_throws ArgumentError parse(TimeSpan, "[0,1) ")
+
+    # Unsupported bounds
+    @test_throws ArgumentError parse(TimeSpan, "[0,1]")
+    @test_throws ArgumentError parse(TimeSpan, "(0,1]")
+    @test_throws ArgumentError parse(TimeSpan, "(0,1)")
+
+    # Split on exactly two
+    @test_throws ArgumentError parse(TimeSpan, "[0,1,2)")
 end
 
 @testset "format_duration" begin
